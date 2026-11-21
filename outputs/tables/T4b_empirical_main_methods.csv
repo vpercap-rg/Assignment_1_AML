@@ -1,0 +1,37 @@
+sample,label,est,se,lo,hi,block_length
+Full sample,Analytical i.i.d.,0.178811,0.004203,0.170573,0.187049,
+Full sample,HAC (Newey-West),0.178811,0.010722,0.157795,0.199826,
+Full sample,i.i.d. bootstrap,0.178811,0.004142,0.171464,0.187422,1.000000
+Full sample,"Moving block, l=20",0.178811,0.007934,0.164029,0.194284,20.000000
+Full sample,"Circular block, Politis-White l",0.178811,0.012977,0.154642,0.205127,218.000000
+Full sample,"Stationary, Politis-White l",0.178811,0.013115,0.153841,0.205677,190.160433
+Full sample,Stratified stationary,0.178811,0.010304,0.159193,0.199019,190.160433
+Full sample,GARCH bootstrap,0.178811,0.033591,0.090524,0.216559,
+Calm,Analytical i.i.d.,0.144669,0.001883,0.140978,0.148360,
+Calm,HAC (Newey-West),0.144669,0.004375,0.136094,0.153244,
+Calm,i.i.d. bootstrap,0.144669,0.001880,0.141032,0.148476,1.000000
+Calm,"Moving block, l=20",0.144669,0.003389,0.137899,0.151337,20.000000
+Calm,"Circular block, Politis-White l",0.144669,0.005323,0.134518,0.155134,182.000000
+Calm,"Stationary, Politis-White l",0.144669,0.005632,0.133762,0.155574,159.004507
+Calm,GARCH bootstrap,0.144669,0.015759,0.101490,0.167230,
+Turbulent,Analytical i.i.d.,0.324795,0.016479,0.292496,0.357093,
+Turbulent,HAC (Newey-West),0.324795,0.030721,0.264582,0.385007,
+Turbulent,i.i.d. bootstrap,0.324795,0.015929,0.296821,0.358013,1.000000
+Turbulent,"Moving block, l=20",0.324795,0.026836,0.259320,0.364390,20.000000
+Turbulent,"Circular block, Politis-White l",0.324795,0.034722,0.255008,0.391247,51.000000
+Turbulent,"Stationary, Politis-White l",0.324795,0.034954,0.257676,0.392958,44.728251
+Turbulent,GARCH bootstrap,0.324795,0.032255,0.244864,0.369415,
+Dot-com bust,Analytical i.i.d.,0.231948,0.007410,0.217425,0.246471,
+Dot-com bust,HAC (Newey-West),0.231948,0.012926,0.206614,0.257281,
+Dot-com bust,i.i.d. bootstrap,0.231948,0.007578,0.217565,0.247777,1.000000
+Dot-com bust,"Moving block, l=20",0.231948,0.013374,0.205428,0.258990,20.000000
+Dot-com bust,"Circular block, Politis-White l",0.231948,0.014508,0.203253,0.261051,33.000000
+Dot-com bust,"Stationary, Politis-White l",0.231948,0.015428,0.201929,0.261978,28.675529
+Dot-com bust,GARCH bootstrap,0.231948,0.029374,0.163780,0.274591,
+Financial crisis,Analytical i.i.d.,0.371363,0.020979,0.330245,0.412481,
+Financial crisis,HAC (Newey-West),0.371363,0.043164,0.286764,0.455962,
+Financial crisis,i.i.d. bootstrap,0.371363,0.020994,0.329008,0.410645,1.000000
+Financial crisis,"Moving block, l=20",0.371363,0.048453,0.282942,0.470558,20.000000
+Financial crisis,"Circular block, Politis-White l",0.371363,0.060216,0.249388,0.484097,36.000000
+Financial crisis,"Stationary, Politis-White l",0.371363,0.063578,0.245494,0.484707,31.778506
+Financial crisis,GARCH bootstrap,0.371363,0.138370,0.126801,0.495595,

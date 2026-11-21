@@ -1,0 +1,16 @@
+\begin{tabular}{lrcrcrc}
+\toprule
+Method & \multicolumn{2}{c}{Full sample} & \multicolumn{2}{c}{Calm} & \multicolumn{2}{c}{Turbulent} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+ & SE & 95\% CI & SE & 95\% CI & SE & 95\% CI \\
+\midrule
+Analytical i.i.d. & 0.42 & [17.1, 18.7] & 0.19 & [14.1, 14.8] & 1.65 & [29.2, 35.7] \\
+HAC (Newey-West) & 1.07 & [15.8, 20.0] & 0.44 & [13.6, 15.3] & 3.07 & [26.5, 38.5] \\
+i.i.d. bootstrap & 0.41 & [17.1, 18.7] & 0.19 & [14.1, 14.8] & 1.59 & [29.7, 35.8] \\
+Moving block, l=20 & 0.79 & [16.4, 19.4] & 0.34 & [13.8, 15.1] & 2.68 & [25.9, 36.4] \\
+Circular block, Politis-White l & 1.30 & [15.5, 20.5] & 0.53 & [13.5, 15.5] & 3.47 & [25.5, 39.1] \\
+Stationary, Politis-White l & 1.31 & [15.4, 20.6] & 0.56 & [13.4, 15.6] & 3.50 & [25.8, 39.3] \\
+Stratified stationary & 1.00 & [15.9, 19.8] & -- & -- & -- & -- \\
+GARCH bootstrap & 3.36 & [9.1, 21.7] & 1.58 & [10.1, 16.7] & 3.24 & [24.7, 37.2] \\
+\bottomrule
+\end{tabular}
