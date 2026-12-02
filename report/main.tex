@@ -34,101 +34,337 @@
 % ------------------------------------------------------------------ title
 \title{How Uncertain Is Market Volatility?\\[0.3em]
 \large Block Bootstrap Inference for S\&P~500 Volatility under Regime Changes}
-\author{\todo{Name 1} \and \todo{Name 2}\\[0.3em]
+\author{Tor Holm \quad Vicente Perez\\[0.3em]
 \small DABN14/STAN52 Advanced Machine Learning, Lund University}
-\date{\todo{Submission date}}
+\date{December 2nd, 2026}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-\todo{About 150 words, written last. One sentence each: the problem (precision of volatility estimates when returns cluster and regimes change); what we do (compare i.i.d., block and GARCH bootstraps with analytical and HAC standard errors, on daily S\&P~500 returns \DataStart--\DataEnd{} and in a simulation with known truth); the three main findings (i.i.d.\ methods understate the standard error by a factor of about \SEratioFull{} in the full sample; pooling regimes gives intervals that describe neither regime; the GARCH bootstrap is accurate within a regime but breaks down across a break); and the practical takeaway.}
+Volatility estimates underpin risk management and asset pricing, but their precision is
+hard to assess when daily returns are fat-tailed, cluster in volatility and move through
+distinct regimes. We compare analytical i.i.d.\ and HAC standard errors with i.i.d., block
+(moving, circular and stationary) and GARCH-based bootstraps, using daily S\&P~500 returns
+from \DataStart{} to \DataEnd{} and a simulation with known true volatility. Methods that
+ignore dependence understate uncertainty: in the full sample the stationary bootstrap
+standard error is about \SEratioFull{} times the i.i.d.\ value, and in the simulation i.i.d.\
+intervals contain the truth in only 58--66\% of cases. Block bootstraps and HAC improve
+coverage but still fall short. Turbulent periods are \Ratio{} times as volatile as calm ones,
+so the full-sample estimate describes neither regime, and block bootstraps applied across
+regimes overstate the uncertainty. A GARCH-based bootstrap is the most accurate method within
+a regime but breaks down across one. We recommend splitting the sample by regime and using
+long blocks within each.
 \end{abstract}
 
-\begin{guide}
-Target length: 15--25 pages including tables and figures. A rough budget: introduction 1.5--2, literature 2--3, hypotheses 0.5--1, data 1--1.5, method 3--4, results 6--8, discussion 2--3, conclusion 1. Every number in the text should come from \texttt{numbers.tex} or from a table, so rerunning the pipeline keeps the report consistent.
-\end{guide}
 
 % ==================================================================
 \section{Introduction}\label{sec:intro}
 % ==================================================================
-\begin{guide}
-Four paragraphs. (1) Why volatility estimates and their precision matter (risk measurement, comparing periods, testing whether a crisis is ``really'' more volatile). (2) The problem: daily returns are nearly uncorrelated but their squares are strongly autocorrelated (volatility clustering), and markets move through regimes; the standard i.i.d.\ bootstrap ignores both. (3) What this paper does: research question, data, methods, simulation. (4) Main findings in one or two sentences each, and a roadmap of the sections.
-\end{guide}
 
-\todo{Write the introduction.}
+The estimation of volatility has long been central within the field of finance. It is used as
+a crucial input for investment decisions and portfolio construction as well as option pricing.
+In practice, volatility must be estimated, often from historical data. As volatility is at the
+basis of several key financial decisions, the precision of these estimates becomes important,
+and it is therefore of interest to construct confidence intervals around them. These intervals
+allow us to determine the reliability of our estimates, to compare calm and turbulent periods,
+and to analyse differences in risk between portfolios \citep{ledoit2011}. This paper therefore
+analyses and evaluates different approaches to inference about volatility.
+
+There are several ways to construct confidence intervals, but standard approaches, such as the
+normal-theory interval for the variance and standard errors that assume independent
+observations, often fail for daily returns. Their assumptions are violated when returns have
+heavier tails than a normal distribution or when they are serially dependent
+\citep{cont2001,ledoit2008}, and in practice both occur: returns display heavy tails as well as
+serial dependence in the form of volatility clustering \citep{cont2001}. These conventional
+methods may therefore be prone to large errors when applied to return data. Long return series
+are also likely to contain distinct regimes, and as \citet{mikosch2004changes} argue, ignoring such
+shifts can distort the analysis. The bootstrap \citep{efron1993} is an alternative approach to
+constructing confidence intervals that does not require distributional assumptions. However,
+the standard i.i.d.\ bootstrap does not incorporate the serial dependence of the data. To
+account for it, we turn to the block bootstrap. Outside the bootstrap framework, HAC standard
+errors are another possible solution. While the HAC approach works well asymptotically, it can
+have unsatisfactory properties in finite samples \citep{ledoit2011}, and \citet{ledoit2008,ledoit2011}
+suggest a studentized time-series bootstrap as an improvement. Both their approach and the HAC
+approach assume stationarity, so their validity is not guaranteed in the presence of
+structural breaks.
+
+This paper asks whether block bootstrap methods give accurate confidence intervals for the
+volatility of S\&P~500 daily returns, and how regime changes affect that inference. Using
+\NObs{} daily log returns from 1980 to 2026, we compare analytical i.i.d.\ and HAC standard
+errors with the i.i.d.\ bootstrap, three block bootstraps (moving, circular and stationary) and
+a GARCH-based parametric bootstrap. Because the true volatility of the S\&P~500 is unknown, we
+first evaluate the methods in a simulation in which returns follow a GARCH process with a known
+break between a calm and a turbulent regime. We then apply them to the S\&P~500, both to the
+full sample and separately to calm and turbulent periods, which we date from five episodes of
+market stress. All code, data and results are
+publicly available at \url{https://github.com/vpercap-rg/block-bootstrap-volatility}.
+
+We find that methods ignoring dependence understate the uncertainty of volatility by a factor
+of two to three; in the simulation their nominal 95\% intervals contain the true value in only
+58--66\% of cases. Block bootstraps and HAC improve coverage substantially but still fall short
+within a regime. Turbulent periods are \Ratio{} times as volatile as calm ones, so the
+full-sample estimate describes neither, and a block bootstrap applied across regimes overstates
+the uncertainty, a problem that resampling within regimes largely removes. A GARCH-based
+bootstrap is the most accurate method within a regime but breaks down across one. The remainder
+of the paper is organised as follows. Section~\ref{sec:lit} reviews the literature,
+Section~\ref{sec:hyp} states the hypotheses, Section~\ref{sec:data} describes the data,
+Section~\ref{sec:method} the methods and simulation design, and Section~\ref{sec:results}
+presents the results. Section~\ref{sec:discussion} discusses them and
+Section~\ref{sec:conclusion} concludes.
+
 
 \noindent\textbf{Research question.} Does the block bootstrap give accurate standard errors and confidence intervals for the volatility of S\&P~500 daily returns, and how do regime changes affect that inference compared with treating the whole period as one sample?
 
 % ==================================================================
 \section{Literature review}\label{sec:lit}
 % ==================================================================
-\begin{guide}
-Organise by theme, not by paper. Suggested subsections and the references already in \texttt{references.bib}:
-\begin{itemize}\itemsep0pt
-\item \textbf{The bootstrap and why it needs i.i.d.\ data:} \citet{efron1979}, \citet{efron1993}, \citet{davison1997}.
-\item \textbf{Bootstrapping dependent data:} moving blocks \citep{kunsch1989}, circular blocks \citep{politis1992}, the stationary bootstrap \citep{politis1994}, block-length selection \citep{politis2004,patton2009}; overview in \citet{lahiri2003}.
-\item \textbf{Volatility clustering and GARCH:} \citet{engle1982}, \citet{bollerslev1986}, stylised facts in \citet{cont2001}; HAC standard errors \citep{neweywest1987,neweywest1994}.
-\item \textbf{Structural breaks in variance:} \citet{inclan1994}, the robust correction of \citet{sanso2004}, \citet{baiperron1998}; and the link between breaks and apparent persistence \citep{lamoureux1990,mikosch2004}.
-\item \textbf{Bootstrap inference in finance:} \citet{ledoit2008}.
-\end{itemize}
-End with the gap: how the choice of resampling scheme and the treatment of regimes jointly affect inference for volatility.
-\end{guide}
-
 \subsection{The bootstrap and its assumptions}
-\todo{Write.}
+
+Any estimate of volatility is itself a random quantity: a different sample of returns would
+have produced a different number. Quantifying this uncertainty requires the sampling
+distribution of the estimator, which classical inference derives analytically. For the
+sample variance, the standard confidence interval is exact only when observations are
+independent and normally distributed. Its validity depends on the fourth moment of the data,
+so it deteriorates quickly when returns have heavier tails than the normal distribution, as
+daily equity returns do \citep{cont2001}. The analytical route therefore leaves inference
+about volatility resting on assumptions the data are known to violate.
+
+The bootstrap, introduced by \citet{efron1979}, replaces analytical derivation with
+computation. The unknown population distribution is estimated by the empirical distribution
+of the sample, which places equal probability on each observation. New samples of the same
+size are then drawn from it with replacement, and the statistic is recomputed on each. The
+variation of the statistic across these resamples serves as an estimate of its sampling
+variation in the population. Because the procedure requires no parametric form for the data
+and no closed-form expression for the standard error, it applies equally to statistics, such
+as the sample standard deviation, whose exact distribution is unknown under realistic
+assumptions.
+
+\citet{efron1993} develop the main tools that follow from this idea: the bootstrap standard
+error, the percentile interval formed from quantiles of the bootstrap distribution, and the
+studentized (bootstrap-$t$) interval, which has better theoretical accuracy.
+\citet{davison1997} distinguish this non-parametric approach from a parametric one, in which
+resamples are simulated from a fitted model instead of drawn from the data. The parametric
+bootstrap uses the data more efficiently when the model is correct but inherits any
+misspecification, a trade-off that returns in this paper with a GARCH-based bootstrap.
+
+The bootstrap is not assumption-free, however. Its justification rests on the resampling
+scheme reproducing the mechanism that generated the data. Drawing observations independently
+with replacement mimics a sample of independent, identically distributed observations, and
+for the variance the theory additionally requires a finite fourth moment. When observations
+are dependent, resampling them one at a time destroys the dependence: each bootstrap sample
+behaves as if the observations were independent, even when they are not \citep{lahiri2003}.
+For volatility, this is not a technicality. Daily returns are nearly uncorrelated, but their
+squares, from which volatility is computed, are strongly and persistently autocorrelated
+\citep{cont2001}. An independent bootstrap therefore ignores precisely the dependence that
+governs the precision of a volatility estimate, and can be expected to understate its
+uncertainty.
 
 \subsection{Resampling dependent data}
-\todo{Write.}
+
+The standard response to dependence is to resample blocks of consecutive observations rather
+than single observations. \citet{kunsch1989} proposed the moving block bootstrap, in which
+overlapping blocks of fixed length are drawn with replacement and joined to form a new
+series, and established its validity for stationary, weakly dependent data. Dependence within
+each block is preserved exactly; only the joins between blocks introduce artificial breaks.
+As long as the dependence dies out within a block length, the bootstrap distribution reflects
+the true dependence structure.
+
+Two refinements address weaknesses of this scheme. In the moving block bootstrap,
+observations near the beginning and end of the series belong to fewer possible blocks than
+observations in the middle, and are therefore under-represented. The circular block bootstrap removes this edge effect by wrapping the series around, so that every
+observation is equally likely to be drawn \citep{politis1992}. The stationary bootstrap of \citet{politis1994}
+instead draws blocks of random, geometrically distributed length. The resampled series is
+then itself stationary, and the results are less sensitive to the exact block length, at the
+cost of somewhat higher variance than fixed-block methods \citep{lahiri2003}.
+
+All block methods depend on a single tuning parameter: the block length. Blocks that are too
+short cut through the dependence and reproduce the downward bias of the independent
+bootstrap. Blocks that are too long leave too few distinct blocks to resample, so the
+variance estimate becomes noisy. Asymptotic theory requires the block length to grow with
+the sample size, but more slowly, and for variance estimation the optimal length grows in
+proportion to the cube root of the sample size \citep{lahiri2003}. Because the constant of
+proportionality depends on the unknown dependence structure, \citet{politis2004} propose a
+data-driven rule that estimates it from the sample autocorrelations, later corrected by
+\citet{patton2009}. This rule is now the standard starting point in applied work.
+
+The same problem has an analytical counterpart. The variance of a sample mean of dependent
+observations depends on the long-run variance, the sum of all autocovariances, rather than on
+the variance alone. \citet{neweywest1987} estimate it with a weighted sum of sample
+autocovariances that is guaranteed to be positive, and \citet{neweywest1994} propose a
+data-driven choice of the number of lags. The resulting heteroskedasticity- and
+autocorrelation-consistent (HAC) standard error is the formula-based twin of the block
+bootstrap: the lag truncation plays the same role as the block length, and both methods
+target the same long-run variance.
+
+In empirical finance, the closest applications to ours are \citet{ledoit2008}, who test
+whether two investment strategies have different Sharpe ratios, and \citet{ledoit2011}, who
+apply the same approach to the ratio of two variances. They show that HAC-based inference
+can be unreliable in samples of realistic size, and propose instead a studentized bootstrap
+based on the circular block bootstrap, in which each resampled statistic is divided by its
+own HAC standard error. In their simulations this approach delivers more accurate confidence
+intervals than HAC alone, establishing the block bootstrap as a practical tool for inference
+on risk-related quantities in return data.
+
+Block bootstraps and HAC estimators share one central assumption, however: the series must
+be stationary, so that any block or any stretch of autocovariances is representative of the
+whole sample. A return series spanning several decades may not satisfy this. If volatility
+shifts between distinct regimes, blocks drawn from calm and turbulent periods are combined as
+if they came from a single process, and the long-run variance being estimated may not be well
+defined. Whether this matters for inference about volatility depends on how financial returns
+actually behave, which is the subject of the next subsection.
 
 \subsection{Volatility clustering, GARCH and structural breaks}
-\todo{Write.}
 
-% ==================================================================
+
+There is substantial literature concerning returns data. Common empirical properties of returns data are covered by \citet{cont2001}. Several of these properties are relevant for the issue of inference. \citet{cont2001} documents that return distributions have heavier tails than would be consistent with a normal distribution. \citet{cont2001} also notes that the returns show very little linear serial dependence but substantial non-linear serial dependence. The non-linear serial dependence comes from volatility clustering. This means that highly volatile days tend to be followed by more highly volatile trading days and vice versa. These properties have importance for confidence intervals as common methods failing to account for the properties of the data can generate faulty estimations and confidence intervals. These features of the data thus necessitate more specialized methods such as the block bootstrap or the HAC approach. 
+
+
+The ARCH model of \citet{engle1982} and the GARCH model of \citet{bollerslev1986} were developed to capture the volatility clustering feature we see in the data. GARCH models are commonly used in the literature to model returns. For example, \citet{mikosch2004changes}  perform a Monte Carlo simulation study using a GARCH (1,1) to generate the data.
+
+
+%The conventional bootstrap (Efron, 1979; Efron \& Tibshirani, 1993) requires I.I.D observations. However, the volatility clustering present in the data makes this unsuitable for inference of volatility. Applying the I.I.D bootstrap on this data would miss the dependence between the observations and would likely produce inaccurate confidence intervals. The proposed fix to this issue is to apply the block bootstrap which preserves the dependence between observations by resampling within blocks of consecutive observations. There are several variations to the block bootstrap. One variation that has been applied on financial data by Ledoit \& Wolf (2008, 2011) is a form of the circular block bootstrap. In their studies, they develop a set inferential method for Sharpe ratios as well as volatility in their 2011 extension. The circular block bootstrap is constructed to eliminate effects of the ends of the sample being underrepresented (Politis \& White; 2004, 2009) (We can add things to the description here). Ledoit \& Wolf (2008, 2011) also studentizes the test statistic. This method is more consistent with the nature of financial data, which displays heavier tails. The authors also deploy data dependent calibration in order to decide the block length (just discovered this). 
+
+The bootstrap and HAC methods assume that returns are generated by a stationary process. Over a long time series this assumption can be questionable. Over a longer time series it is not unlikely that there could be structural shifts. These shifts would need to be incorporated in the analysis as ignoring them can lead to estimation error. \citet{lamoureux1990} estimate a GARCH (1,1) on data consisting of returns across 30 different stocks. The authors show that ignoring structural shifts could overestimate the volatility persistence, measuring the permanence of volatility shocks. These results regarding the effects of ignoring structural breaks are in line with the findings of \citet{mikosch2004changes}. Through a simulation study they confirm results regarding the overestimation of the volatility persistence. 
+
+
+
+
+    % ==================================================================
 \section{Hypotheses}\label{sec:hyp}
 % ==================================================================
-\begin{description}\itemsep2pt
-\item[H1.] The i.i.d.\ bootstrap understates the standard error of volatility, because squared returns are autocorrelated. Block bootstrap and HAC standard errors are larger and closer to the truth.
-\item[H2.] Full-sample volatility blends the regimes and describes none of them well; estimating per regime shows a significant difference in volatility between calm and turbulent periods.
-\item[H3.] The appropriate block length differs across regimes, and a block bootstrap applied across a regime change misstates the uncertainty.
-\item[H4.] A GARCH-based (parametric) bootstrap is the most precise method when the GARCH model is correctly specified, but the block bootstrap is more robust when it is not.
-\end{description}
-\todo{One short paragraph motivating each hypothesis from the literature in Section~\ref{sec:lit}.}
+The literature in Section~\ref{sec:lit} leads to four hypotheses, each tested both on the
+S\&P~500 data and in the simulation study.
 
+\begin{description}\itemsep6pt
+\item[H1.] \emph{The i.i.d.\ bootstrap understates the standard error of volatility,
+because squared returns are autocorrelated. Block bootstrap and HAC standard errors are
+larger and closer to the truth.}\\
+The precision of the sample variance depends on the long-run variance of squared returns,
+which includes their autocovariances. Under volatility clustering these are positive
+\citep{cont2001}, but the analytical i.i.d.\ formula and the i.i.d.\ bootstrap ignore them.
+Block bootstraps and HAC estimators are designed to capture them
+\citep{kunsch1989,neweywest1987}.
+
+\item[H2.] \emph{Full-sample volatility blends the regimes and describes none of them well;
+estimating per regime shows a significant difference in volatility between calm and
+turbulent periods.}\\
+The unconditional variance of returns shifts over time
+\citep{lamoureux1990,mikosch2004}. If it alternates between regimes, the full-sample
+estimate is a weighted average whose value depends on how many days of each regime the
+sample contains, rather than a description of either.
+
+\item[H3.] \emph{The appropriate block length differs across regimes, and a block bootstrap
+applied across a regime change misstates the uncertainty.}\\
+The optimal block length depends on the strength of the dependence \citep{politis2004},
+which need not be the same in calm and turbulent periods. Block bootstraps also assume
+stationarity: across a regime change they mix calm and turbulent blocks in proportions that
+vary between resamples, and the shift itself makes squared returns appear more persistent
+\citep{mikosch2004}, pushing the selected block length up.
+
+\item[H4.] \emph{A GARCH-based (parametric) bootstrap is the most precise method when the
+GARCH model is correctly specified, but the block bootstrap is more robust when it is not.}\\
+A parametric bootstrap is efficient under a correct model but inherits its misspecification
+\citep{davison1997}. Within a regime, GARCH(1,1) describes volatility clustering well
+\citep{bollerslev1986}; fitted across a shift in variance, its estimated persistence is
+inflated towards one \citep{lamoureux1990}, so simulated paths vary far more than the data.
+\end{description}
 % ==================================================================
 \section{Data}\label{sec:data}
 % ==================================================================
-We use daily closing levels of the S\&P~500 price index (Yahoo Finance, ticker \texttt{\^{}GSPC}) and compute log returns $r_t = \ln(P_t/P_{t-1})$ from \DataStart{} to \DataEnd, giving $n=\NObs$ observations. The index excludes dividends; at a daily horizon this has a negligible effect on volatility. \todo{Add the retrieval date.}
 
-\paragraph{Regimes.} We classify as \emph{turbulent} five episodes of market stress: the 1987 crash, the dot-com bust, the global financial crisis, the COVID-19 crash and the 2022 bear market (dates in Table~\ref{tab:breaks}). All other days are \emph{calm}. The turbulent regime contains \NTurb{} trading days. Section~\ref{sec:method-breaks} describes how we test each boundary date.
-\todo{Justify the episode dates (peaks, troughs, official dating) and mention alternatives considered.}
+\subsection{Data source}
+We use daily closing levels of the S\&P~500 price index from Yahoo Finance
+(ticker \texttt{\^{}GSPC}), retrieved on 21 November 2026 with the \texttt{yfinance}
+Python package, and compute log returns $r_t=\ln(P_t/P_{t-1})$ from \DataStart{} to
+\DataEnd, giving $n=\NObs$ observations. The index excludes dividends, which has a
+negligible effect on daily volatility.
 
-Table~\ref{tab:desc} reports summary statistics. Annualised volatility is \VolFull\% for the full sample, \VolCalm\% in calm periods and \VolTurb\% in turbulent ones. Returns are close to uncorrelated (first-order autocorrelation \AcfR), whereas squared returns are clearly autocorrelated (\AcfRsq), with excess kurtosis of \KurtFull{} in the full sample. Figures~\ref{fig:series}--\ref{fig:rollvol} show the series.
-\todo{Comment on Figures~\ref{fig:series}--\ref{fig:acf}: clustering, the slow decay of the ACF of squared returns, and why this matters for the bootstrap.}
+\subsection{Regimes}
+We classify five episodes of market stress as \emph{turbulent} and all other days as
+\emph{calm} (Table~\ref{tab:episodes}). The episodes are dated from market and
+business-cycle information rather than from the volatility series itself, so that the
+regime definition does not mechanically favour our hypotheses. Each begins at the
+S\&P~500's closing peak before a major decline and ends at the market trough or, where
+volatility remained elevated after the trough, at a later point once it had normalised.
+The 1987 episode is the exception: it is defined around the crash itself, since its
+volatility was concentrated in a few weeks. Together the episodes contain \NTurb{}
+trading days.
+
+\begin{table}[H]\centering\small
+\caption{Turbulent episodes}\label{tab:episodes}
+\begin{tabular}{llllr}
+\toprule
+Episode & Start & End & End criterion & Days \\
+\midrule
+Black Monday 1987 & 14 Oct 1987 & 31 Dec 1987 & volatility normalised & 55 \\
+Dot-com bust      & 24 Mar 2000 & 31 Mar 2003 & after retest of Oct 2002 low & 756 \\
+Financial crisis  & 9 Oct 2007  & 30 Jun 2009 & NBER recession end & 435 \\
+COVID crash       & 20 Feb 2020 & 30 Jun 2020 & volatility normalised & 92 \\
+2022 bear market  & 4 Jan 2022  & 12 Oct 2022 & market trough & 195 \\
+\bottomrule
+\end{tabular}
+\begin{minipage}{0.85\textwidth}\footnotesize\vspace{3pt}
+Start: first trading day after the closing peak (1987: onset of the crash week).
+Each boundary is tested for a change in variance in Table~\ref{tab:breaks}.
+\end{minipage}
+\end{table}
+
+We considered two alternatives. NBER recession dates alone would omit the 1987 crash and
+the 2022 bear market, and a purely data-driven search for variance breaks proved unstable:
+the Incl\'an--Tiao version of the ICSS algorithm detects \IcssITBreaks{} breaks, its
+robust $\kappa_2$ version \IcssKappaBreaks{} (Section~\ref{sec:results}). Shorter stress
+episodes, such as the 1998 LTCM crisis, the 2011 debt-ceiling crisis and the April 2025
+tariff sell-off, remain in the calm regime, which keeps the turbulent regime homogeneous.
+
+\subsection{Descriptive statistics}
+Table~\ref{tab:desc} summarises the returns. Annualised volatility is \VolFull\% in the
+full sample, \VolCalm\% in calm periods and \VolTurb\% in turbulent ones, and excess
+kurtosis is \KurtFull{}, far above the normal value of zero.
 
 \begin{table}[H]\centering\small
 \caption{Summary statistics of daily log returns}\label{tab:desc}
 \resizebox{\textwidth}{!}{\input{tables/tab_descriptives.tex}}
 \begin{minipage}{\textwidth}\footnotesize\vspace{3pt}
-Volatility and mean are annualised (252 days). $\hat\rho_1$ is the first-order sample autocorrelation. LB$_{10}(r^2)$: Ljung--Box test on squared demeaned returns with 10 lags, $H_0$: no autocorrelation. ARCH-LM: Engle's test with 5 lags, $H_0$: no ARCH effects.
+Volatility and mean are annualised (252 days). $\hat\rho_1$: first-order sample
+autocorrelation. LB$_{10}(r^2)$: Ljung--Box test on squared demeaned returns, 10 lags,
+$H_0$: no autocorrelation. ARCH-LM: Engle's test, 5 lags, $H_0$: no ARCH effects.
 \end{minipage}
 \end{table}
+
+Large returns of either sign are concentrated in a few periods, while long stretches show
+only small movements (Figure~\ref{fig:series}).
 
 \begin{figure}[H]\centering
 \includegraphics[width=\textwidth]{F1_index_and_returns.pdf}
 \caption{S\&P~500 index (log scale) and daily log returns. Shaded: turbulent episodes.}\label{fig:series}
 \end{figure}
 
+Figure~\ref{fig:acf} makes this precise. Returns are close to uncorrelated (first-order
+autocorrelation \AcfR, below 0.06 in absolute value at all lags), but squared returns are
+positively autocorrelated at all 50 lags: 0.19 at lag one, still 0.10 after two weeks and
+0.03 after 50 days. This combination of near-zero autocorrelation in returns and slowly
+decaying autocorrelation in squared returns is the volatility clustering documented by
+\citet{cont2001}.
+
 \begin{figure}[H]\centering
 \includegraphics[width=\textwidth]{F2_acf_returns_vs_squared.pdf}
 \caption{Sample autocorrelations of returns and squared returns, lags 1--50. Shaded band: $\pm1.96/\sqrt{n}$.}\label{fig:acf}
 \end{figure}
+
+The same persistence is visible at a lower frequency in Figure~\ref{fig:rollvol}, where
+volatility moves between below 10\% in calm years and above 50\% in the sharpest crises.
 
 \begin{figure}[H]\centering
 \includegraphics[width=\textwidth]{F3_rolling_volatility.pdf}
 \caption{Rolling 63-day annualised volatility with the calm and turbulent regime averages.}\label{fig:rollvol}
 \end{figure}
 
+These features shape the inference problem. Since the sample variance is an average of
+squared returns, its precision depends on their autocorrelation, which an i.i.d.\
+bootstrap removes. The slow decay implies that long blocks are needed to preserve it.
+And part of the persistence may reflect shifts between regimes rather than dependence
+within them \citep{mikosch2004}, which motivates analysing the regimes separately.
 % ==================================================================
 \section{Methodology}\label{sec:method}
 % ==================================================================
@@ -193,8 +429,26 @@ Daily returns in percent. True volatility is the unconditional volatility, annua
 % ==================================================================
 
 \subsection{Regime boundaries}
-Table~\ref{tab:breaks} tests each episode boundary. \BreaksSig{} of the \BreaksTotal{} boundaries show a significant change in variance at the 5\% level. The data-driven search is unstable: the Incl\'an--Tiao version of ICSS finds \IcssITBreaks{} breaks (Appendix Table~\ref{tab:icss}), while the robust $\kappa_2$ version finds \IcssKappaBreaks{} in the full sample.
-\todo{Interpret: which boundaries are not significant and why (e.g.\ Black Monday is 55 days dominated by one extreme return; volatility was already elevated before March 2000). Why do the two ICSS versions disagree so strongly? Link to the debate on breaks versus long memory \citep{mikosch2004}.}
+Table~\ref{tab:breaks} tests each episode boundary. \BreaksSig{} of the \BreaksTotal{}
+boundaries show a significant change in variance at the 5\% level. The exceptions are
+informative. Both Black Monday boundaries have large volatility ratios (4.2 and 0.26) but
+are not significant: the episode lasts only 55 days and is dominated by a single return of
+$-22.9\%$, which inflates the HAC variance and leaves the test with little power. The start
+of the dot-com bust is not significant because volatility was already high before March 2000
+(19.4\%, against 21.8\% after); the bear market began without a jump in volatility, while
+its end is clearly significant.
+
+A purely data-driven search gives conflicting answers. The Incl\'an--Tiao version of ICSS
+finds \IcssITBreaks{} breaks (Appendix Table~\ref{tab:icss}), but this statistic assumes
+i.i.d.\ normal returns and is known to over-reject under fat tails and volatility clustering
+\citep{sanso2004}. The $\kappa_2$ correction finds \IcssKappaBreaks{} breaks with the
+automatic bandwidth, but this result depends on the bandwidth: the full-sample statistic
+falls from 2.19 without correction for dependence to 0.86 with the automatic choice (critical
+value 1.358). Shifts in variance make squared returns appear persistent, which inflates the
+long-run variance in the denominator of $\kappa_2$ and reduces its power. The two versions
+thus attribute the same feature of the data to breaks and to dependence respectively, which
+is the identification problem stressed by \citet{mikosch2004}. This supports dating the
+regimes externally and testing each boundary, as we do.
 
 \begin{table}[H]\centering\small
 \caption{Tests for a change in variance at episode boundaries}\label{tab:breaks}
@@ -205,8 +459,25 @@ HAC $t$-test of equal mean squared returns before and after the date (Section~\r
 \end{table}
 
 \subsection{Inference on the S\&P~500 (H1, H2)}
-Table~\ref{tab:inference} compares methods. In the full sample the i.i.d.\ bootstrap gives an SE of \SEiidFull{} percentage points, the HAC SE is \SEhacFull{}, and the stationary bootstrap with the Politis--White block length (mean block \PWFull{} days) gives \SEsbFull{}, about \SEratioFull{} times larger than the i.i.d.\ value. Figure~\ref{fig:sevsblock} shows how the SE grows with the block length.
-\todo{Interpret Table~\ref{tab:inference} and Figures~\ref{fig:sevsblock}--\ref{fig:ci}: the same pattern within each regime; how the three block schemes compare; does the SE level off as $\ell$ grows? What does the very wide GARCH interval in the full sample tell us?}
+Table~\ref{tab:inference} compares methods. In the full sample the i.i.d.\ bootstrap gives an
+SE of \SEiidFull{} percentage points, the HAC SE is \SEhacFull{}, and the stationary bootstrap
+with the Politis--White block length (mean block \PWFull{} days) gives \SEsbFull{}, about
+\SEratioFull{} times larger than the i.i.d.\ value. Figure~\ref{fig:sevsblock} shows how the
+SE grows with the block length.
+
+The same pattern holds within each regime: the stationary bootstrap SE is about three times
+the i.i.d.\ value in calm periods (0.56 against 0.19) and about twice in turbulent periods
+(3.50 against 1.59), supporting H1. The three block schemes give nearly identical results;
+the stationary bootstrap is slightly larger at short block lengths. In turbulent periods the
+SE levels off beyond about 80 days, whereas in the calm and full samples it is still rising
+at 160 days (Figure~\ref{fig:sevsblock}), consistent with the much longer Politis--White
+blocks selected there (Appendix Table~\ref{tab:pw}). HAC standard errors lie between the
+i.i.d.\ and long-block values. The GARCH bootstrap agrees with the block methods in the
+turbulent sample (3.24) but gives a far wider interval in the full sample
+(9.1--21.7\%): the fitted persistence of 0.992 implies such slow mean reversion that
+simulated paths drift far from the data, as anticipated in H4. Resampling within regimes
+(stratified) lowers the full-sample SE from 1.31 to 1.00, removing the variation that comes
+from mixing regimes in random proportions (H3).
 
 \begin{table}[H]\centering\small
 \caption{Standard errors and 95\% confidence intervals for annualised volatility}\label{tab:inference}
@@ -226,8 +497,14 @@ SE in percentage points; intervals in percent. Bootstrap intervals are percentil
 \caption{95\% confidence intervals for annualised volatility by method and sample.}\label{fig:ci}
 \end{figure}
 
-Turbulent-period volatility is \Ratio{} times calm-period volatility, with a stationary-bootstrap 95\% interval of $[\RatioLo,\RatioHi]$ (Table~\ref{tab:ratio}).
-\todo{Interpret for H2: is the difference significant under every method? What does the full-sample estimate of \VolFull\% represent?}
+Turbulent-period volatility is \Ratio{} times calm-period volatility, with a
+stationary-bootstrap 95\% interval of $[\RatioLo,\RatioHi]$ (Table~\ref{tab:ratio}). The
+difference is significant under both schemes: the i.i.d.\ interval $[2.04, 2.49]$ and the
+stationary-bootstrap interval both exclude one, and no bootstrap replicate falls below one.
+Accounting for dependence widens the interval considerably but does not change the
+conclusion. The full-sample estimate of \VolFull\% is a weighted average dominated by calm
+days (87\% of the sample) and lies outside the confidence intervals of both regimes, so it
+describes neither state of the market, supporting H2.
 
 \begin{table}[H]\centering\small
 \caption{Ratio of turbulent to calm volatility}\label{tab:ratio}
@@ -235,8 +512,20 @@ Turbulent-period volatility is \Ratio{} times calm-period volatility, with a sta
 \end{table}
 
 \subsection{Simulation evidence (H1, H3, H4)}
-Table~\ref{tab:sim} and Figures~\ref{fig:simcov}--\ref{fig:simse} report coverage and SE accuracy. In the calm regime the i.i.d.\ bootstrap covers the true volatility in \SimCovIidCalm{} of replications, against \SimCovSbCalm{} for the stationary bootstrap. In the pooled sample, the GARCH model could not be used in \SimGarchFailed{} of \SimReps{} replications because the fitted persistence was at least 0.999.
-\todo{Interpret: (i) i.i.d.\ methods versus block methods within regimes; (ii) block methods still under-cover, and coverage improves with longer blocks (Appendix Table~\ref{tab:simblock}), so the Politis--White blocks are too short here; (iii) in the pooled sample, block bootstraps overstate the SE while the stratified bootstrap does not; (iv) the GARCH bootstrap is best when correctly specified but fails across a break, consistent with \citet{lamoureux1990}.}
+Table~\ref{tab:sim} and Figures~\ref{fig:simcov}--\ref{fig:simse} report coverage and SE
+accuracy. Four results stand out. First, the i.i.d.\ methods capture only about half of the
+true uncertainty (SE ratios 0.47--0.51), so their nominal 95\% intervals cover the truth in
+only 58--66\% of replications, confirming H1. Second, block bootstraps and HAC improve
+coverage to 73--79\% but still under-cover. Coverage rises with the block length, reaching
+about 0.84 at 80 days (Appendix Table~\ref{tab:simblock}), while the Politis--White rule
+selects blocks of only 9--15 days here, too short for this persistence. Third, in the pooled
+sample the selected blocks are much longer (74--84 days) and block bootstraps overstate the
+SE by 46--71\%, because resamples mix the two regimes in varying proportions. The stratified
+bootstrap removes most of this (SE ratio 0.77), confirming H3. Fourth, the GARCH bootstrap is
+the most accurate method within a regime (coverage 0.89--0.90, SE ratio about 1.0), but
+across the break the fitted persistence reached 0.999 or more in \SimGarchFailed{} of
+\SimReps{} replications, and the remaining fits overstate the SE more than tenfold, as
+\citet{lamoureux1990} predict. This supports H4.
 
 \begin{table}[H]\centering\small
 \caption{Simulation: coverage of 95\% intervals and SE ratio}\label{tab:sim}
@@ -255,26 +544,112 @@ Cov.: share of \SimReps{} replications in which the interval contains the true v
 \includegraphics[width=\textwidth]{F7_sim_se_ratio.pdf}
 \caption{Simulation: mean estimated SE relative to the true SE, by block length. Horizontal black line: 1.}\label{fig:simse}
 \end{figure}
-
-% ==================================================================
+% % ==================================================================
 \section{Discussion}\label{sec:discussion}
 % ==================================================================
-\begin{guide}
-Go hypothesis by hypothesis: supported, partly supported or rejected, and the evidence (empirical and simulated) for each. Then limitations, for example:
-\begin{itemize}\itemsep0pt
-\item episode dates are chosen, not estimated; the break tests support most of them but not all;
-\item each turbulent sample concatenates episodes, so a few blocks span the joins between them;
-\item the simulation uses one parameter setting and regime length; a scenario without a break would be a useful control;
-\item volatility persistence may reflect long memory rather than breaks \citep{mikosch2004}; the methods cannot fully separate the two;
-\item price index without dividends (negligible for daily volatility).
-\end{itemize}
-\end{guide}
-\todo{Write the discussion.}
+
+\subsection{The hypotheses}
+
+\paragraph{H1: supported.} Ignoring dependence understates the uncertainty of volatility by
+a wide margin. On the S\&P~500 the dependence-robust standard errors are two to three times
+the i.i.d.\ values in every sample, and in the simulation the i.i.d.\ methods capture only
+about half of the true sampling variability, so that their nominal 95\% intervals are in
+effect intervals of about 60\%. The agreement between the analytical i.i.d.\ formula and the
+i.i.d.\ bootstrap, and between HAC and the block bootstrap, shows that the difference comes
+from the treatment of dependence and not from the choice between formulas and resampling.
+The support is only partial in one respect: block bootstraps and HAC improve coverage
+substantially but still fall short of the nominal level within a regime, a point we return
+to below.
+
+\paragraph{H2: supported.} Turbulent periods are more than twice as volatile as calm ones,
+and this difference remains clearly significant after accounting for dependence. The
+full-sample volatility of \VolFull\% lies outside the confidence intervals of both regimes.
+Its value reflects the proportion of calm and turbulent days in the sample rather than the
+volatility of any actual state of the market, so a confidence interval around it answers a
+question that is rarely of interest. In the simulation, full-sample intervals almost never
+contain the volatility of either regime.
+
+\paragraph{H3: supported.} The data-driven block length differs sharply between samples:
+about 45 days in the turbulent regime against 159 in the calm regime and 190 in the full
+sample, and in the simulation 9--15 days within each regime against 74--84 days in the
+pooled series. Pooling regimes therefore changes not only the target of inference but also
+the tuning of the method. A block bootstrap of the pooled series overstates the standard
+error, because each resample mixes calm and turbulent blocks in different proportions, a
+source of variation absent from the actual sampling process. Resampling within regimes
+removes most of this excess, both in the simulation and on the S\&P~500.
+
+\paragraph{H4: supported.} When the model is correct, the GARCH bootstrap is the most
+accurate method we consider, with coverage close to the nominal level and an essentially
+unbiased standard error. Across a regime change it fails: fitted persistence approaches one,
+as \citet{lamoureux1990} predict, and the resulting intervals are either unusable or several
+times too wide. The same pattern appears on the S\&P~500, where the full-sample GARCH fit
+has a persistence of 0.992 and produces an interval spanning more than 12 percentage
+points. The parametric approach thus offers the largest gain when its assumptions hold and
+the largest loss when they do not, which is the classic trade-off of
+\citet{davison1997}.
+
+\subsection{Why block methods still under-cover}
+Even within a regime, block bootstraps reach only 73--79\% coverage with the Politis--White
+block length, and about 84\% with the longest blocks. Two features of the data explain
+this. First, volatility in our simulated regimes is highly persistent, so the dependence in
+squared returns extends well beyond the 9--15 days chosen by the Politis--White rule; longer
+blocks capture more of it but leave fewer distinct blocks to resample. Second, with fat tails
+the sampling distribution of the volatility estimator is skewed, and percentile intervals do
+not correct for this. Studentized (bootstrap-$t$) intervals, as used by \citet{ledoit2008},
+are designed for exactly this situation and are a natural next step. In practice, our
+results suggest erring towards longer blocks than the automatic rule selects.
+
+\subsection{Breaks or persistence?}
+The two versions of the ICSS algorithm illustrate a deeper difficulty. The Incl\'an--Tiao
+statistic, which ignores dependence, detects dozens of breaks; the $\kappa_2$ statistic,
+which allows for it, detects none with the automatic bandwidth. Both read the same slowly
+decaying autocorrelation of squared returns, but one interprets it as shifts in variance and
+the other as persistence. As \citet{mikosch2004} argue, the two are hard to separate in a
+long return series. Our approach sidesteps the question by dating regimes from external
+information and testing each boundary, but the long block lengths selected even within the
+calm regime suggest that this regime is not perfectly homogeneous either.
+
+\subsection{Limitations}
+Several limitations qualify these conclusions. The episode dates are chosen rather than
+estimated, and three of the ten boundaries are not significant at the 5\% level; other
+reasonable choices could shift the regime estimates. Each regime sample concatenates
+non-adjacent periods, so a few resampled blocks span the joins between episodes. The
+simulation uses a single parameter setting, a single break and regimes of 1{,}000 days;
+results may differ with weaker persistence, shorter regimes or several breaks, and a
+scenario without any break would provide a useful control. Finally, the analysis uses a
+price index without dividends and a symmetric GARCH(1,1) model, which ignores the asymmetric
+response of volatility to negative returns.
 
 % ==================================================================
 \section{Conclusion}\label{sec:conclusion}
 % ==================================================================
-\todo{Answer the research question in one paragraph, give the practical recommendation (which method to use, and how to treat regimes), and one or two directions for further work.}
+This paper asked whether the block bootstrap gives accurate standard errors and confidence
+intervals for the volatility of S\&P~500 daily returns, and how regime changes affect that
+inference. The answer has three parts. First, accounting for dependence is essential:
+methods that treat daily returns as independent understate the uncertainty of volatility by
+a factor of two to three, and block bootstraps and HAC standard errors correct most, though
+not all, of this. Second, regimes matter as much as dependence: volatility in turbulent
+periods is more than twice that in calm periods, the full-sample estimate describes neither,
+and a block bootstrap applied across regimes misstates the uncertainty. Third, a model-based
+GARCH bootstrap is the most accurate method within a regime but breaks down across one.
+
+For practice, this suggests a simple procedure: split the sample into regimes, apply a block
+bootstrap within each regime with block lengths at least as long as the automatic rule
+suggests, and use a GARCH-based bootstrap only where the model can reasonably be assumed
+stable. Two extensions would strengthen these conclusions: studentized block bootstrap
+intervals, which may close the remaining coverage gap, and a data-driven treatment of
+regimes, for example through Markov-switching models, which would avoid choosing episode
+dates by hand.
+
+
+% ==================================================================
+
+\section*{Code and data availability}
+All code, data and results are available at \\
+\url{https://github.com/vpercap-rg/block-bootstrap-volatility}. \\ The notebook
+\texttt{run\_analysis.ipynb} reproduces every table and figure in this paper; the random
+seed is fixed, so all numbers are reproducible exactly.
+
 
 % ==================================================================
 \bibliographystyle{plainnat}
@@ -290,7 +665,7 @@ Go hypothesis by hypothesis: supported, partly supported or rejected, and the ev
 \end{table}
 
 \begin{table}[H]\centering\small
-\caption{Bootstrap SE (percentage points) for the longer turbulent episodes}\label{tab:episodes}
+\caption{Bootstrap SE (percentage points) for the longer turbulent episodes}\label{tab:episode_se}
 \input{tables/tab_inference_episodes.tex}
 \end{table}
 
@@ -305,6 +680,9 @@ Go hypothesis by hypothesis: supported, partly supported or rejected, and the ev
 \end{table}
 
 \section*{Use of AI tools}
-\todo{If required by the course: state what AI tools were used for (e.g.\ code structure, explanations) and how the output was checked.}
-
+We used Claude to help structure the Python code for the
+analysis and to explain methodological concepts; additionally, we have used it to help us structure the research and find methodological sources to back the analysis. 
+All
+code was run, and its output was checked by the authors, who take full
+responsibility for the content of this paper.
 \end{document}
